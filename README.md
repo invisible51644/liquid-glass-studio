@@ -39,7 +39,7 @@ The page is intentionally self-contained: its CSS and JavaScript are embedded in
 ## Related
 
 - [iOS UI Skill](https://github.com/invisible51644/ios-ui-skill) — the Agent Skill this tool previews.
-- Studio version: v2. It targets Skill v3.2.0-candidate; materials may change in later Skill versions.
+- Studio version: v2.1.0. It targets Skill v3.3.0-candidate; the runtime assets are byte-identical to v3.2.0-candidate.
 
 ## Licence
 
