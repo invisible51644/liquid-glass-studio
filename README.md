@@ -4,9 +4,18 @@ An optional, single-file WebGL workbench for tuning the glass materials used by 
 
 **Live Studio:** https://invisible51644.github.io/liquid-glass-studio/
 
-**Product page:** open [landing/index.html](landing/index.html) locally. See [preview screenshots and verification](landing/README.md).
+**Product page:** https://invisible51644.github.io/liquid-glass-studio/landing/ (source: [landing/index.html](landing/index.html); see [preview screenshots and verification](landing/README.md))
 
 Studio is a separate, optional companion. It is not required to use the Skill and is not included in the Skill archive.
+
+## Posters
+
+Two sets, Chinese and English, each in a 1200×1600 portrait and a 1200×630 share card. Rendered from [posters/poster.html](posters/poster.html) with the real Studio screenshots in `assets/shots/`.
+
+| Chinese | English |
+| --- | --- |
+| [![中文竖版](posters/out/poster-zh-portrait.png)](posters/out/poster-zh-portrait.png) | [![English portrait](posters/out/poster-en-portrait.png)](posters/out/poster-en-portrait.png) |
+| [![中文分享卡](posters/out/poster-zh-card.png)](posters/out/poster-zh-card.png) | [![English share card](posters/out/poster-en-card.png)](posters/out/poster-en-card.png) |
 
 ## Run it
 
