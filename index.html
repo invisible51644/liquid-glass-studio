@@ -1816,6 +1816,13 @@ html[data-theme="dark"] {
   border-radius: 9999px;
 }
 
+.sv-lang-btn span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
 .sv-pill-btn {
   display: inline-flex;
   align-items: center;
@@ -2202,11 +2209,11 @@ html[data-theme="dark"] {
 .sv-diag-bar {
   width: 100%;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   font-size: 11.5px;
   color: var(--sv-text-2);
   transition: background-color 120ms ease, color 120ms ease;
@@ -2235,14 +2242,14 @@ html[data-theme="dark"] {
 .sv-diag-bar__right {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 .sv-diag-bar__status {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10.5px;
   color: var(--sv-text-3);
-  max-width: 96px;
+  max-width: 128px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3468,7 +3475,7 @@ html[data-theme="dark"] .st-motion-scroll-box {
 }
 .sv-param__top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 6px;
 }
@@ -3491,9 +3498,10 @@ html[data-theme="dark"] .st-motion-scroll-box {
   font-size: 12px;
   font-weight: 500;
   color: var(--sv-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.28;
 }
 
 .sv-param__right {
@@ -3930,6 +3938,10 @@ html[data-theme="dark"] .st-motion-scroll-box {
         <button type="button" id="open-export-btn" class="sv-pill-btn sv-pill-btn--primary">
           <span>导出</span>
           <span id="diff-count-badge" class="sv-count-pill" hidden>0</span>
+        </button>
+
+        <button type="button" id="lang-toggle-btn" class="sv-icon-btn sv-lang-btn" title="切换界面语言" aria-label="切换界面语言">
+          <span id="lang-toggle-label">EN</span>
         </button>
 
         <button type="button" id="chrome-theme-btn" class="sv-icon-btn" title="切换工作台浅色 / 深色外观" aria-label="切换工作台浅色 / 深色外观">
@@ -7322,6 +7334,8 @@ global.IOSContextMenu={create};
 (function (global) {
   'use strict';
 
+  const T = s => (global.StudioI18n ? global.StudioI18n.t(s) : s);
+
   const PARAM_REGISTRY = [
     // ================= MATERIAL LAB: 1. 折射与光学厚度 =================
     {
@@ -8039,7 +8053,7 @@ global.IOSContextMenu={create};
   }
 
   function formatValue(p, val) {
-    if (p.type === 'toggle') return val ? '开启' : '关闭';
+    if (p.type === 'toggle') return val ? T('开启') : T('关闭');
     if (p.type === 'select' || p.type === 'color') return String(val);
     const s = p.step >= 1 ? String(Math.round(val)) : Number(val).toFixed(Math.min(5, (String(p.step).split('.')[1] || '').length));
     return p.unit ? `${s} ${p.unit}` : s;
@@ -8124,25 +8138,33 @@ global.IOSContextMenu={create};
     const supportedOrAdapted = changes.filter(c => c.param.status !== 'experimental');
     const experimental = changes.filter(c => c.param.status === 'experimental');
     const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const EN = !!(global.StudioI18n && global.StudioI18n.getLang() === 'en');
+    const L = (zh, en) => (EN ? en : zh);
+    const P = s => T(s);
 
     const lines = [
-      '# Liquid Glass Studio -> Skill v3.2.0-candidate 修改建议书',
+      L('# Liquid Glass Studio -> Skill v3.2.0-candidate 修改建议书',
+        '# Liquid Glass Studio -> Skill v3.2.0-candidate change proposal'),
       '',
-      `- 生成时间: \`${now}\``,
-      `- 当前预设/配置名称: \`${meta.presetName || 'Custom Tuning'}\``,
-      `- 测试场景参考: \`${meta.scene || 'text-list'}\` (${meta.theme || 'light'})`,
-      `- 变更参数总计: **${changes.length}** 项（现有架构可直接应用/适配 **${supportedOrAdapted.length}** 项，新增实验参数 **${experimental.length}** 项）`,
+      `- ${L('生成时间', 'Generated')}: \`${now}\``,
+      `- ${L('当前预设/配置名称', 'Current preset / configuration')}: \`${P(meta.presetName || 'Custom Tuning')}\``,
+      `- ${L('测试场景参考', 'Test scene reference')}: \`${meta.scene || 'text-list'}\` (${meta.theme || 'light'})`,
+      L(
+        `- 变更参数总计: **${changes.length}** 项（现有架构可直接应用/适配 **${supportedOrAdapted.length}** 项，新增实验参数 **${experimental.length}** 项）`,
+        `- Changed parameters: **${changes.length}** (directly applicable or adaptable **${supportedOrAdapted.length}**, new experimental **${experimental.length}**)`
+      ),
       ''
     ];
 
     if (!changes.length) {
-      lines.push('> 当前所有参数均与 Skill v3.2.0-candidate 默认值完全一致，无待整合变更。', '');
+      lines.push(L('> 当前所有参数均与 Skill v3.2.0-candidate 默认值完全一致，无待整合变更。',
+        '> Every parameter matches the Skill v3.2.0-candidate defaults; there are no changes to integrate.'), '');
       return lines.join('\n');
     }
 
-    lines.push('## 1. 可直接应用到原始 Skill 的参数变更', '');
+    lines.push(L('## 1. 可直接应用到原始 Skill 的参数变更', '## 1. Parameter changes that apply directly to the original Skill'), '');
     if (!supportedOrAdapted.length) {
-      lines.push('_无。_', '');
+      lines.push(L('_无。_', '_None._'), '');
     } else {
       const byFile = new Map();
       for (const item of supportedOrAdapted) {
@@ -8152,39 +8174,46 @@ global.IOSContextMenu={create};
       }
       for (const [file, items] of byFile.entries()) {
         lines.push(`### \`ios-ui-v3.2.0-candidate/${file}\``, '');
-        lines.push('| 参数名称 | 对应代码变量 / 行号 | Skill 默认 | 目标数值 | 影响对象 | 改动类型 |');
+        lines.push(L('| 参数名称 | 对应代码变量 / 行号 | Skill 默认 | 目标数值 | 影响对象 | 改动类型 |',
+          '| Parameter | Code variable / line | Skill default | Target value | Affects | Change type |'));
         lines.push('|---|---|---|---|---|---|');
         for (const { param, formattedDefault, formattedValue } of items) {
-          const kindLabel = param.status === 'supported' ? '原生已暴露' : '需改源码常量';
-          lines.push(`| ${param.label} (\`${param.id}\`) | \`${param.variable}\` | \`${formattedDefault}\` | **\`${formattedValue}\`** | ${param.affects} | ${kindLabel} |`);
+          const kindLabel = param.status === 'supported'
+            ? L('原生已暴露', 'Exposed natively')
+            : L('需改源码常量', 'Requires source constant change');
+          lines.push(`| ${P(param.label)} (\`${param.id}\`) | \`${param.variable}\` | \`${formattedDefault}\` | **\`${formattedValue}\`** | ${P(param.affects)} | ${kindLabel} |`);
         }
         lines.push('');
         for (const { param, formattedValue } of items) {
-          lines.push(`- **\`${param.id}\` -> \`${formattedValue}\`**: ${param.codexNote}`);
+          lines.push(`- **\`${param.id}\` -> \`${formattedValue}\`**: ${P(param.codexNote)}`);
         }
         lines.push('');
       }
     }
 
-    lines.push('## 2. 需要引擎新增架构适配的实验参数', '');
+    lines.push(L('## 2. 需要引擎新增架构适配的实验参数', '## 2. Experimental parameters that need new engine support'), '');
     if (!experimental.length) {
-      lines.push('_本次未修改实验性参数，现有 Skill 引擎与形体/动效架构可直接承载全部变更。_', '');
+      lines.push(L('_本次未修改实验性参数，现有 Skill 引擎与形体/动效架构可直接承载全部变更。_',
+        '_No experimental parameters were changed; the existing Skill engine, shape, and motion architecture can carry every change._'), '');
     } else {
-      lines.push('| 参数名称 | 所在目标文件 | Studio 实现依据 | Skill 默认 | 目标数值 | 架构整合说明 |');
+      lines.push(L('| 参数名称 | 所在目标文件 | Studio 实现依据 | Skill 默认 | 目标数值 | 架构整合说明 |',
+        '| Parameter | Target file | Studio implementation basis | Skill default | Target value | Integration notes |'));
       lines.push('|---|---|---|---|---|---|');
       for (const { param, formattedDefault, formattedValue } of experimental) {
-        lines.push(`| ${param.label} (\`${param.id}\`) | \`ios-ui-v3.2.0-candidate/${param.file}\` | \`${param.variable}\` | \`${formattedDefault}\` | **\`${formattedValue}\`** | ${param.codexNote} |`);
+        lines.push(`| ${P(param.label)} (\`${param.id}\`) | \`ios-ui-v3.2.0-candidate/${param.file}\` | \`${param.variable}\` | \`${formattedDefault}\` | **\`${formattedValue}\`** | ${P(param.codexNote)} |`);
       }
       lines.push('');
     }
 
-    lines.push('## 3. 给 Codex 的直接执行指令', '');
+    lines.push(L('## 3. 给 Codex 的直接执行指令', '## 3. Direct instructions for Codex'), '');
     lines.push('```text');
-    lines.push('请基于以上修改建议更新 ios-ui-v3.2.0-candidate 中对应文件的参数常量或选项接口，保持现有回归测试契约（含 switch-crystal、menu sceneRoot 与 prefers-reduced-motion/transparency 降级分支）不被破坏：');
+    lines.push(L('请基于以上修改建议更新 ios-ui-v3.2.0-candidate 中对应文件的参数常量或选项接口，保持现有回归测试契约（含 switch-crystal、menu sceneRoot 与 prefers-reduced-motion/transparency 降级分支）不被破坏：',
+      'Apply the changes above to the corresponding parameter constants or option interfaces in ios-ui-v3.2.0-candidate. Keep the existing regression contracts intact (including switch-crystal, menu sceneRoot, and prefers-reduced-motion/transparency fallbacks):'));
     for (const { param, formattedDefault, formattedValue } of changes) {
-      lines.push(`- [${param.status.toUpperCase()}] ios-ui-v3.2.0-candidate/${param.file} :: ${param.variable} : ${formattedDefault} -> ${formattedValue} (${param.codexNote})`);
+      lines.push(`- [${param.status.toUpperCase()}] ios-ui-v3.2.0-candidate/${param.file} :: ${param.variable} : ${formattedDefault} -> ${formattedValue} (${P(param.codexNote)})`);
     }
-    lines.push('完成后请运行既有浏览器与数学验证脚本（tests/run-math.mjs、tests/browser-check.mjs 等）确认无回归。');
+    lines.push(L('完成后请运行既有浏览器与数学验证脚本（tests/run-math.mjs、tests/browser-check.mjs 等）确认无回归。',
+      'Afterwards run the existing browser and math validation scripts (tests/run-math.mjs, tests/browser-check.mjs, etc.) to confirm there is no regression.'));
     lines.push('```', '');
 
     return lines.join('\n');
@@ -8201,6 +8230,765 @@ global.IOSContextMenu={create};
     getChangedParams,
     generateCodexMarkdown
   };
+})(window);
+</script>
+  <script>/* Generated English dictionary for Liquid Glass Studio.
+ * Keys are the canonical Simplified Chinese interface strings.
+ */
+window.__STUDIO_I18N_EN = {
+  "1 行自动判定为 pill (除非过高)，≥2 行保持连续曲率矩形与行高中位数半径": "1 line is automatically treated as a pill (unless too tall); ≥2 lines keep a continuous-curvature rectangle with a radius equal to the median row height",
+  "1..6行": "1..6 lines",
+  "2800px 长内容流与 SVG 图表穿行": "Scrolling through a 2800px content stream and SVG charts",
+  "4-pass 半分辨率高斯模糊核跨度": "4-pass half-resolution Gaussian blur kernel span",
+  "4× 拐角曲率比对": "4× corner curvature comparison",
+  "A/B 对比": "A/B Compare",
+  "Codex 修改建议": "Codex Suggestions",
+  "Codex 修改建议…": "Codex Suggestions…",
+  "Corner Smoothing (Figma)": "Corner Smoothing (Figma)",
+  "JSON 导入 / 导出…": "Import / Export JSON…",
+  "JSON 配置导入 / 导出": "Import / Export JSON Config",
+  "R/G/B 三通道按折射位移分离的色散比例": "Dispersion ratio that separates the R/G/B channels by refraction displacement",
+  "RGB 色散强度": "RGB Dispersion Strength",
+  "Skill v2.2 历史柔和基线": "v2.2 Legacy Baseline",
+  "Skill v3.2 默认基准": "v3.2 Default Baseline",
+  "Skill 现有 continuous 超椭圆 qx^n + qy^n = r^n 的肩部饱满度": "Shoulder fullness of the existing Skill continuous superellipse qx^n + qy^n = r^n",
+  "Snell 折射偏折斜率 (circle/continuous 着色器 & rounded 查表)": "Snell refraction bend slope (circle/continuous shaders & rounded lookup table)",
+  "WebGL 就绪": "WebGL Ready",
+  "WebGL 状态": "WebGL Status",
+  "WebGL 边缘高光主方向 L1、对向补光 L2 及圆片 SVG 渐变方向": "WebGL edge highlight main direction L1, opposing fill light L2, and the circular control's SVG gradient direction",
+  "WebGL 边缘高光总强度及圆片 SVG 环不透明度": "Total WebGL edge highlight intensity and the circular control's SVG ring opacity",
+  "auto (v3.2 自适应收敛)": "auto (v3.2 adaptive convergence)",
+  "clear (高通透)": "clear (high transparency)",
+  "highlightPolicy 中小控件高光 gain 额外减 0.08×smallness": "In highlightPolicy, the small-control highlight gain is reduced by an extra 0.08×smallness",
+  "legacy (v3.1 原始强高光)": "legacy (v3.1 original strong highlight)",
+  "references/assets/ios-liquid-switch.js · accel = (...) / mass (实验新增，原引擎隐含 mass = 1.0)": "references/assets/ios-liquid-switch.js · accel = (...) / mass (new in the experiment; the original engine implied mass = 1.0)",
+  "references/assets/ios-liquid-switch.js · rubber(v) 指数阻力系数 (L100-105，原硬编码 1.0)": "references/assets/ios-liquid-switch.js · rubber(v) exponential resistance coefficient (L100-105, originally hard-coded to 1.0)",
+  "references/assets/ios-press-feedback.js · glow.style.opacity = glow * pow(e, gamma) (L361 原线性 1.0)": "references/assets/ios-press-feedback.js · glow.style.opacity = glow * pow(e, gamma) (L361, originally linear at 1.0)",
+  "references/assets/ios-press-feedback.js · opts.glow (L326, 默认 0.38)": "references/assets/ios-press-feedback.js · opts.glow (L326, default 0.38)",
+  "references/assets/ios-shapes.js · options.cornerSmoothing (仅作用于实验 figma-squircle 算法)": "references/assets/ios-shapes.js · options.cornerSmoothing (applies only to the experimental figma-squircle algorithm)",
+  "references/assets/ios-shapes.js · options.power (L34, 默认 2.5)": "references/assets/ios-shapes.js · options.power (L34, default 2.5)",
+  "references/liquid-glass.js · om^3 剖面幂次 (L243-244 / profileTable(3.0, ...) L372)": "references/liquid-glass.js · om^3 profile exponent (L243-244 / profileTable(3.0, ...) L372)",
+  "references/liquid-glass.js · u_magnify (实验新增 uniform，原引擎固定 1.0)": "references/liquid-glass.js · u_magnify (new uniform in the experiment; the original engine fixed it at 1.0)",
+  "regular (小控件高光再收敛)": "regular (small-control highlight converges further)",
+  "rounded / continuous / figma-squircle 的角部名义半径 (圆/胶囊自动锁定 min(w,h)/2)": "Nominal corner radius for rounded / continuous / figma-squircle (circles and capsules lock automatically to min(w,h)/2)",
+  "七阶亮度标尺与滞后切换边界": "Seven-step brightness scale and hysteresis switch boundaries",
+  "下载 .json": "Download .json",
+  "下载 .md 文件": "Download .md File",
+  "不透明 Sheet 浮层": "Opaque Sheet Overlay",
+  "中心亮度": "Center Brightness",
+  "中心光学放大倍率": "Center Optical Magnification",
+  "中心清晰度": "Center Clarity",
+  "主光源与对向补光弧的余弦幂次聚焦度": "Cosine-power focus of the main light and opposing fill-light arc",
+  "主光源方向角": "Main Light Direction Angle",
+  "从平直中心到弧形边缘的曲率陡峭度": "Curvature steepness from the flat center to the curved edge",
+  "位移": "Travel",
+  "位移 / 进度": "Travel / Progress",
+  "保存": "Save",
+  "保存当前参数": "Save Current Parameters",
+  "光学厚度滚边深度": "Optical Thickness Roll Depth",
+  "光学材质参数": "Optical Material Parameters",
+  "光学边缘厚度比例": "Optical Edge Thickness Ratio",
+  "光学验证": "Optical Verification",
+  "光环消散时长": "Halo Dissipation Duration",
+  "光环消散滞后延迟": "Halo Dissipation Delay",
+  "全光谱色相与画报": "Full-Spectrum Hues and Poster",
+  "全部": "All",
+  "全部恢复为 Skill 默认": "Restore All to Skill Defaults",
+  "全部控件同屏": "All Controls on One Screen",
+  "全部组件同屏": "All Components on One Screen",
+  "全部重置为默认": "Reset All to Defaults",
+  "关闭窗口": "Close Window",
+  "内缘光晕衰减宽度": "Inner Glow Falloff Width",
+  "内部明暗滚边距离外边界的像素位置 (circle=2.8)": "Pixel position of the inner shading roll from the outer boundary (circle=2.8)",
+  "减弱动态": "Reduce Motion",
+  "分段控制器白色滑动底托的位移过渡时长": "Transition duration for the white sliding backing of the segmented control",
+  "分段选择器": "Segmented Control",
+  "分段选择器滑块时长": "Segmented Control Thumb Duration",
+  "分组列表可见条目数": "Grouped List Visible Row Count",
+  "分组列表自适应": "Grouped List Auto-Fit",
+  "分辨率": "Resolution",
+  "分辨率 / 帧号": "Resolution / Frame",
+  "切换 A/B 并排对照": "Toggle A/B Side-by-Side Comparison",
+  "切换工作台浅色 / 深色外观": "Toggle Light / Dark Workbench Appearance",
+  "切换工程代码变量与支持状态": "Toggle Project Code Variables and Support Status",
+  "切换预览背景场景": "Switch Preview Background Scene",
+  "前景回弹开始后光学底托滞后多久才开始外扩消散": "How long the optical backing lags after the foreground rebound begins before it starts expanding and dissipating",
+  "前景图标回弹时长": "Foreground Icon Rebound Duration",
+  "前景图标按压缩放比": "Foreground Icon Press Scale Ratio",
+  "动效": "Motion",
+  "动效组件": "Motion Components",
+  "动画状态": "Animation State",
+  "区分轻点 tap 与长按完全展开玻璃形态 (morph=1) 的时间门槛": "Time threshold that separates a tap from a long press that fully expands the glass form (morph=1)",
+  "单次重播": "Replay Once",
+  "原生": "Native",
+  "原生支持": "Native Support",
+  "参数导出与 Codex 整合建议": "Parameter Export and Codex Integration Suggestions",
+  "参数调节": "Parameter Tuning",
+  "双层触控按钮 (.tactile-fg) 按下及形态切换瞬间的内缩比例": "Inset ratio for the two-layer touch button (.tactile-fg) on press and at the moment of form change",
+  "可收缩悬浮导航栏": "Collapsible Floating Navigation Bar",
+  "可收缩悬浮导航栏在展开态与紧凑态之间宽度的弹簧刚度": "Spring stiffness for the collapsible floating navigation bar width between expanded and compact states",
+  "可收缩悬浮导航栏宽度变换的阻尼": "Damping for the collapsible floating navigation bar width transition",
+  "可滚动真实应用": "Scrollable Real App",
+  "同步 A/B": "Sync A/B",
+  "圆弧": "Arc",
+  "圆弧 / n=2.50 / 60%": "Arc / n=2.50 / 60%",
+  "圆形/胶囊玻璃容器按压时真实布局宽度膨胀比例": "Real layout width expansion ratio when a circular/capsule glass container is pressed",
+  "圆形/胶囊玻璃容器按压时真实布局高度膨胀比例": "Real layout height expansion ratio when a circular/capsule glass container is pressed",
+  "圆形动作球": "Circular Action Orb",
+  "圆形按钮": "Circular Button",
+  "圆形玻璃容器按下膨胀的阻尼（默认接近临界阻尼）": "Damping of the press expansion for circular glass containers (defaults near critical damping)",
+  "圆形玻璃按钮": "Circular Glass Button",
+  "圆形玻璃按钮/悬浮容器按下时的尺寸扩张响应刚度": "Size expansion response stiffness when a circular glass button/floating container is pressed",
+  "圆角 45° 斜角处色散衰减系数，避免角部彩边过重": "Dispersion falloff coefficient at the 45° corner diagonal to avoid heavy color fringing at the corners",
+  "圆角半径 (radius)": "Corner Radius (radius)",
+  "复位": "Reset",
+  "复位所有控件到默认位置": "Reset All Controls to Default Positions",
+  "复位控件位置": "Reset Control Positions",
+  "复制 JSON": "Copy JSON",
+  "复制 Markdown 建议": "Copy Markdown Suggestions",
+  "外阴影不透明度": "Outer Shadow Opacity",
+  "外阴影扩散半径": "Outer Shadow Spread Radius",
+  "外阴影纵向偏移": "Outer Shadow Vertical Offset",
+  "安全内缩": "Safe Inset",
+  "实时诊断": "Diagnostics",
+  "实时诊断详情": "Diagnostics details",
+  "实验": "Experimental",
+  "实验参数": "Experimental Parameters",
+  "实验室切换": "Lab Switcher",
+  "实验控制": "Experiment Controls",
+  "实验组 figma-squircle 的曲率肩部延伸系数 (0.60 ≈ Apple iOS)": "Curvature shoulder extension factor for the experimental figma-squircle group (0.60 ≈ Apple iOS)",
+  "密集排版、数字表格与 AA 可读性": "Dense typography, numeric tables, and AA readability",
+  "对比算法": "Comparison Algorithm",
+  "对角线色散抑制": "Diagonal Dispersion Suppression",
+  "对象与控制": "Objects and Controls",
+  "导入文件": "Import File",
+  "导出": "Export",
+  "导航收缩弹簧刚度": "Navigation Collapse Spring Stiffness",
+  "导航收缩弹簧阻尼": "Navigation Collapse Spring Damping",
+  "小尺寸胶囊或开关玻璃的边缘曲率最小下限": "Minimum edge curvature floor for small capsules or switch glass",
+  "小尺寸高光策略": "Small-Size Highlight Strategy",
+  "尚无数据": "No Data Yet",
+  "就绪 · 0.3ms": "Ready · 0.3ms",
+  "局部开关与作用域遮挡隔离": "Local switches isolated from scoped occlusion",
+  "展开实时遥测诊断": "Expand Live Telemetry Diagnostics",
+  "展开导航淡出斜率": "Expanded Navigation Fade-Out Slope",
+  "嵌套与分组": "Nesting and Grouping",
+  "嵌套法线内缩 (inset)": "Nested Normal Inset (inset)",
+  "已修改": "Modified",
+  "帧耗时 / 帧号": "Frame Time / Frame",
+  "应用文本框 JSON": "Apply JSON from Text Box",
+  "开关位移刚度": "Switch Travel Stiffness",
+  "开关位移阻尼": "Switch Travel Damping",
+  "开关按住/拖动时液态玻璃胶囊相对圆钮直径 (27px) 的宽度比例": "Width ratio of the Liquid Glass capsule to the round knob diameter (27px) when the switch is held or dragged",
+  "开关最大弹性越界": "Switch Max Elastic Overshoot",
+  "开关玻璃收缩刚度": "Switch Glass Contraction Stiffness",
+  "开关玻璃收缩回圆钮过程中的阻尼平滑度": "Damping smoothness as the switch glass contracts back into the round knob",
+  "开关玻璃收缩阻尼": "Switch Glass Contraction Damping",
+  "开关玻璃胶囊宽度比": "Switch Glass Capsule Width Ratio",
+  "开关玻璃胶囊溢出高度": "Switch Glass Capsule Overflow Height",
+  "开关玻璃胶囊超出轨道上下边缘的总高度余量": "Total height overhang of the switch glass capsule beyond the top and bottom edges of the track",
+  "开关落位后液态玻璃收缩还原为实心白圆钮的速度": "Speed at which the Liquid Glass contracts back into the solid white knob after the switch settles",
+  "开关轻点动画时长": "Switch Tap Animation Duration",
+  "开启后忽略手动圆角，按宿主实测尺寸自动推导圆角半径": "When on, ignores the manual corner radius and derives the radius automatically from the host's measured size",
+  "引擎适配": "Engine Adaptation",
+  "弹簧物理": "Spring Physics",
+  "弹簧质量 (Mass)": "Spring Mass (Mass)",
+  "强制浅色预览场景": "Force Light Preview Scene",
+  "强制深色预览场景": "Force Dark Preview Scene",
+  "形体": "Shape",
+  "形体对象": "Shape Objects",
+  "形体观察模式": "Shape Inspect Mode",
+  "形变": "Morph",
+  "形变 / 权重": "Morph / Weight",
+  "形态替换后前景图标按弹性曲线回弹至 1.0 的时间": "Time for the foreground icon to rebound to 1.0 along the spring curve after the form swaps",
+  "快速轻点": "Quick Tap",
+  "快速轻点开关时并行位移与轻微玻璃形变的总时长": "Total duration of the parallel travel and slight glass morph during a quick switch tap",
+  "快速轻点过程中玻璃胶囊闪现并收缩的形变峰值": "Peak morph as the glass capsule flashes and contracts during a quick tap",
+  "恢复 Corner Smoothing (Figma) 默认值": "Restore Corner Smoothing (Figma) Default",
+  "恢复 RGB 色散强度 默认值": "Restore RGB Dispersion Strength Default",
+  "恢复 中心光学放大倍率 默认值": "Restore Center Optical Magnification Default",
+  "恢复 中心清晰度 默认值": "Restore Center Clarity Default",
+  "恢复 主光源方向角 默认值": "Restore Main Light Direction Angle Default",
+  "恢复 光学厚度滚边深度 默认值": "Restore Optical Thickness Roll Depth Default",
+  "恢复 光学边缘厚度比例 默认值": "Restore Optical Edge Thickness Ratio Default",
+  "恢复 光环消散时长 默认值": "Restore Halo Dissipation Duration Default",
+  "恢复 光环消散滞后延迟 默认值": "Restore Halo Dissipation Delay Default",
+  "恢复 内缘光晕衰减宽度 默认值": "Reset Inner Edge Glow Falloff Width to Default",
+  "恢复 分段选择器滑块时长 默认值": "Reset Segmented Control Slider Duration to Default",
+  "恢复 分组列表可见条目数 默认值": "Reset Grouped List Visible Item Count to Default",
+  "恢复 前景图标回弹时长 默认值": "Reset Foreground Icon Bounce Duration to Default",
+  "恢复 前景图标按压缩放比 默认值": "Reset Foreground Icon Press Scale Ratio to Default",
+  "恢复 圆角半径 (radius) 默认值": "Reset Corner Radius (radius) to Default",
+  "恢复 外阴影不透明度 默认值": "Reset Outer Shadow Opacity to Default",
+  "恢复 外阴影扩散半径 默认值": "Reset Outer Shadow Spread Radius to Default",
+  "恢复 外阴影纵向偏移 默认值": "Reset Outer Shadow Vertical Offset to Default",
+  "恢复 对角线色散抑制 默认值": "Reset Diagonal Dispersion Suppression to Default",
+  "恢复 导航收缩弹簧刚度 默认值": "Reset Nav Collapse Spring Stiffness to Default",
+  "恢复 导航收缩弹簧阻尼 默认值": "Reset Nav Collapse Spring Damping to Default",
+  "恢复 小尺寸高光策略 默认值": "Reset Small-Size Highlight Strategy to Default",
+  "恢复 展开导航淡出斜率 默认值": "Reset Expanded Nav Fade-Out Slope to Default",
+  "恢复 嵌套法线内缩 (inset) 默认值": "Reset Nested Normal Inset (inset) to Default",
+  "恢复 开关位移刚度 默认值": "Reset Switch Travel Stiffness to Default",
+  "恢复 开关位移阻尼 默认值": "Reset Switch Travel Damping to Default",
+  "恢复 开关最大弹性越界 默认值": "Reset Switch Maximum Elastic Overshoot to Default",
+  "恢复 开关玻璃收缩刚度 默认值": "Reset Switch Glass Contraction Stiffness to Default",
+  "恢复 开关玻璃收缩阻尼 默认值": "Reset Switch Glass Contraction Damping to Default",
+  "恢复 开关玻璃胶囊宽度比 默认值": "Reset Switch Glass Capsule Width Ratio to Default",
+  "恢复 开关玻璃胶囊溢出高度 默认值": "Reset Switch Glass Capsule Overflow Height to Default",
+  "恢复 开关轻点动画时长 默认值": "Reset Switch Tap Animation Duration to Default",
+  "恢复 弹簧质量 (Mass) 默认值": "Reset Spring Mass (Mass) to Default",
+  "恢复 折射偏移幅度 默认值": "Reset Refraction Offset Amount to Default",
+  "恢复 折射率 (IOR) 默认值": "Reset Index of Refraction (IOR) to Default",
+  "恢复 按压内部提亮强度 默认值": "Reset Pressed Inner Brightening Intensity to Default",
+  "恢复 曲面剖面指数 默认值": "Reset Surface Profile Exponent to Default",
+  "恢复 最小光学边缘厚度 默认值": "Reset Minimum Optical Edge Thickness to Default",
+  "恢复 材质语义角色 默认值": "Reset Material Semantic Role to Default",
+  "恢复 浅底中心亮字压暗 默认值": "Reset Light Background Center Bright Text Darkening to Default",
+  "恢复 浅底玻璃着色色相 默认值": "Reset Light Background Glass Tint Hue to Default",
+  "恢复 浅底着色浓度 (通透性) 默认值": "Reset Light Background Tint Density (Transparency) to Default",
+  "恢复 浅底边缘基础高光权重 默认值": "Reset Light Background Edge Base Highlight Weight to Default",
+  "恢复 测试容器宽度 默认值": "Reset Test Container Width to Default",
+  "恢复 测试容器高度 默认值": "Reset Test Container Height to Default",
+  "恢复 深底中心亮字压暗 默认值": "Reset Dark Background Center Bright Text Darkening to Default",
+  "恢复 深底玻璃着色色相 默认值": "Reset Dark Background Glass Tint Hue to Default",
+  "恢复 深底着色浓度 (通透性) 默认值": "Reset Dark Background Tint Density (Transparency) to Default",
+  "恢复 深底边缘基础高光权重 默认值": "Reset Dark Background Edge Base Highlight Weight to Default",
+  "恢复 滚边内缩位置 默认值": "Reset Bevel Inset Position to Default",
+  "恢复 玻璃容器松手回弹刚度 默认值": "Reset Glass Container Release Bounce Stiffness to Default",
+  "恢复 玻璃容器松手回弹阻尼 默认值": "Reset Glass Container Release Bounce Damping to Default",
+  "恢复 玻璃容器横向膨胀率 默认值": "Reset Glass Container Horizontal Expansion Rate to Default",
+  "恢复 玻璃容器纵向膨胀率 默认值": "Reset Glass Container Vertical Expansion Rate to Default",
+  "恢复 玻璃按下膨胀刚度 默认值": "Reset Glass Press Expansion Stiffness to Default",
+  "恢复 玻璃按下膨胀阻尼 默认值": "Reset Glass Press Expansion Damping to Default",
+  "恢复 甩动判定速度阈值 默认值": "Reset Fling Detection Velocity Threshold to Default",
+  "恢复 紧凑标签淡入起点 默认值": "Reset Compact Label Fade-In Start to Default",
+  "恢复 自适应半径 (adaptiveRadius) 默认值": "Reset Adaptive Radius (adaptiveRadius) to Default",
+  "恢复 触控光环按压扩张比 默认值": "Reset Touch Halo Press Expansion Ratio to Default",
+  "恢复 超椭圆指数 (power n) 默认值": "Reset Superellipse Exponent (power n) to Default",
+  "恢复 越界橡皮筋阻力系数 默认值": "Reset Overscroll Rubber-Band Resistance Coefficient to Default",
+  "恢复 轻点玻璃瞬态峰值 默认值": "Reset Glass Tap Transient Peak to Default",
+  "恢复 边缘清晰度 默认值": "Reset Edge Clarity to Default",
+  "恢复 边缘高光强度倍率 默认值": "Reset Edge Highlight Intensity Multiplier to Default",
+  "恢复 透射饱和度增益 默认值": "Reset Transmission Saturation Gain to Default",
+  "恢复 速度拉伸形变系数 默认值": "Reset Velocity Stretch Deformation Coefficient to Default",
+  "恢复 锐利边缘高光宽度 默认值": "Reset Sharp Edge Highlight Width to Default",
+  "恢复 长按形变判定阈值 默认值": "Reset Long-Press Deformation Threshold to Default",
+  "恢复 高光与膨胀响应曲线 默认值": "Reset Highlight & Expansion Response Curve to Default",
+  "恢复 高光方向收窄度 默认值": "Reset Highlight Direction Narrowing to Default",
+  "恢复 高斯模糊步长 默认值": "Reset Gaussian Blur Step Size to Default",
+  "恢复当前实验室默认参数": "Reset Current Lab Defaults",
+  "恢复默认 (#0d0e13)": "Reset to Default (#0d0e13)",
+  "恢复默认 (#fcfdff)": "Reset to Default (#fcfdff)",
+  "恢复默认 (-115 °)": "Reset to Default (-115 °)",
+  "恢复默认 (0.00032)": "Reset to Default (0.00032)",
+  "恢复默认 (0.020)": "Reset to Default (0.020)",
+  "恢复默认 (0.04)": "Reset to Default (0.04)",
+  "恢复默认 (0.055)": "Reset to Default (0.055)",
+  "恢复默认 (0.075)": "Reset to Default (0.075)",
+  "恢复默认 (0.085)": "Reset to Default (0.085)",
+  "恢复默认 (0.16)": "Reset to Default (0.16)",
+  "恢复默认 (0.26)": "Reset to Default (0.26)",
+  "恢复默认 (0.28)": "Reset to Default (0.28)",
+  "恢复默认 (0.38)": "Reset to Default (0.38)",
+  "恢复默认 (0.42)": "Reset to Default (0.42)",
+  "恢复默认 (0.45)": "Reset to Default (0.45)",
+  "恢复默认 (0.48 ×R)": "Reset to Default (0.48 ×R)",
+  "恢复默认 (0.55)": "Reset to Default (0.55)",
+  "恢复默认 (0.60)": "Reset to Default (0.60)",
+  "恢复默认 (0.62)": "Reset to Default (0.62)",
+  "恢复默认 (0.68)": "Reset to Default (0.68)",
+  "恢复默认 (0.76 ×)": "Reset to Default (0.76 ×)",
+  "恢复默认 (0.82 px)": "Reset to Default (0.82 px)",
+  "恢复默认 (0.88)": "Reset to Default (0.88)",
+  "恢复默认 (1.0 ×)": "Reset to Default (1.0 ×)",
+  "恢复默认 (1.00 ×)": "Reset to Default (1.00 ×)",
+  "恢复默认 (1.00 γ)": "Reset to Default (1.00 γ)",
+  "恢复默认 (1.00)": "Reset to Default (1.00)",
+  "恢复默认 (1.08 ×)": "Reset to Default (1.08 ×)",
+  "恢复默认 (1.22 ×)": "Reset to Default (1.22 ×)",
+  "恢复默认 (1.45 px)": "Reset to Default (1.45 px)",
+  "恢复默认 (1.54)": "Reset to Default (1.54)",
+  "恢复默认 (1.56 ×knob)": "Reset to Default (1.56 ×knob)",
+  "恢复默认 (10 px)": "Reset to Default (10 px)",
+  "恢复默认 (10.0 px)": "Reset to Default (10.0 px)",
+  "恢复默认 (112 px)": "Reset to Default (112 px)",
+  "恢复默认 (12 px)": "Reset to Default (12 px)",
+  "恢复默认 (140 ms)": "Reset to Default (140 ms)",
+  "恢复默认 (16.5 px)": "Reset to Default (16.5 px)",
+  "恢复默认 (180 px)": "Reset to Default (180 px)",
+  "恢复默认 (19)": "Reset to Default (19)",
+  "恢复默认 (2.2 px)": "Reset to Default (2.2 px)",
+  "恢复默认 (2.2)": "Reset to Default (2.2)",
+  "恢复默认 (2.50)": "Reset to Default (2.50)",
+  "恢复默认 (200 ms)": "Reset to Default (200 ms)",
+  "恢复默认 (220)": "Reset to Default (220)",
+  "恢复默认 (23)": "Reset to Default (23)",
+  "恢复默认 (240)": "Reset to Default (240)",
+  "恢复默认 (27)": "Reset to Default (27)",
+  "恢复默认 (28 px)": "Reset to Default (28 px)",
+  "恢复默认 (280 ms)": "Reset to Default (280 ms)",
+  "恢复默认 (3 行)": "Reset to Default (3 lines)",
+  "恢复默认 (3.0 px)": "Reset to Default (3.0 px)",
+  "恢复默认 (3.0)": "Reset to Default (3.0)",
+  "恢复默认 (300)": "Reset to Default (300)",
+  "恢复默认 (32 px)": "Reset to Default (32 px)",
+  "恢复默认 (330)": "Reset to Default (330)",
+  "恢复默认 (34)": "Reset to Default (34)",
+  "恢复默认 (340 ms)": "Reset to Default (340 ms)",
+  "恢复默认 (360 px/s)": "Reset to Default (360 px/s)",
+  "恢复默认 (4.0 px)": "Reset to Default (4.0 px)",
+  "恢复默认 (440 ms)": "Reset to Default (440 ms)",
+  "恢复默认 (55 ms)": "Reset to Default (55 ms)",
+  "恢复默认 (560)": "Reset to Default (560)",
+  "恢复默认 (6 px)": "Reset to Default (6 px)",
+  "恢复默认 (auto)": "Reset to Default (auto)",
+  "恢复默认 (clear)": "Reset to Default (clear)",
+  "恢复默认 (关闭)": "Reset to Default (Off)",
+  "悬浮导航收缩过程中完整多栏文字退场的速度（防止与紧凑态重叠）": "Exit speed of the full multi-column text during floating nav collapse (prevents overlap with the compact state)",
+  "悬浮导航收缩进度达到多少后紧凑按钮才开始交叉淡入": "Collapse progress at which the compact buttons begin to cross-fade in",
+  "悬浮底栏": "Floating Bottom Bar",
+  "悬浮玻璃与背景分离的投影深度": "Shadow depth that separates the floating glass from the background",
+  "悬浮玻璃组件的真实投影纵深 (circle 默认 8px)": "True shadow depth of the floating glass component (circle default 8px)",
+  "悬浮玻璃阴影柔和度 (circle 默认 22px)": "Softness of the floating glass shadow (circle default 22px)",
+  "所有 WebGL 玻璃边缘折射像素偏移量": "Refraction pixel offset at every WebGL glass edge",
+  "手动固定半径": "Manual Fixed Radius",
+  "折射与光学厚度": "Refraction & Optical Thickness",
+  "折射偏移幅度": "Refraction Offset Amount",
+  "折射率 (IOR)": "Index of Refraction (IOR)",
+  "拖出有效行程后的阻尼陡峭度（越大越快撞墙）": "Damping steepness after dragging past the effective travel (higher = hits the wall sooner)",
+  "拖出轨道两端时的最大渐近线弹性位移 (Skill 默认夹在 0..4px)": "Maximum asymptotic elastic displacement when dragged past either end of the track (Skill default clamped to 0..4px)",
+  "拖动阻尼与弹性越界": "Drag Damping & Elastic Overshoot",
+  "按住或长按空格键临时对比基准 A": "Hold or long-press Space to temporarily compare against Baseline A",
+  "按住看 A": "Hold to View A",
+  "按压内部提亮强度": "Pressed Inner Brightening Intensity",
+  "按压态临时光学底托 (.tactile-halo) 的扩张尺寸": "Expansion size of the temporary optical base plate (.tactile-halo) in the pressed state",
+  "按压膨胀比例": "Pressed Expansion Ratio",
+  "提亮渐变相对于尺寸膨胀的先后节奏 (<1 先亮后胀, >1 先胀后亮)": "Order of the brightening gradient relative to size expansion (<1 brightens before expanding, >1 expands before brightening)",
+  "搜索参数": "Search Parameters",
+  "播放倍速": "Playback Speed",
+  "新预设名称…": "New preset name…",
+  "显示/隐藏边栏": "Show/Hide Sidebar",
+  "显示代码变量与范围": "Show Code Variables & Ranges",
+  "普通卡片与嵌套": "Standard Cards & Nesting",
+  "普通卡片嵌套内层子容器的四边法线偏移与安全曲率渐近线检查": "Four-edge normal offset and safe-curvature asymptote check for child containers nested in standard cards",
+  "曲面剖面指数": "Surface Profile Exponent",
+  "更多操作": "More Actions",
+  "最低对比度": "Minimum Contrast",
+  "最小光学边缘厚度": "Minimum Optical Edge Thickness",
+  "未过半程时直接依据松手瞬间甩动方向提交状态的速度门限": "Velocity threshold for committing the state from the fling direction at release when the halfway point has not been crossed",
+  "材质": "Material",
+  "材质对象": "Material Object",
+  "材质语义角色": "Material Semantic Role",
+  "松手恢复速度": "Release Recovery Speed",
+  "查看 Corner Smoothing (Figma) 代码映射": "View Code Mapping for Corner Smoothing (Figma)",
+  "查看 RGB 色散强度 代码映射": "View Code Mapping for RGB Dispersion Intensity",
+  "查看 中心光学放大倍率 代码映射": "View Code Mapping for Center Optical Magnification",
+  "查看 中心清晰度 代码映射": "View Code Mapping for Center Clarity",
+  "查看 主光源方向角 代码映射": "View Code Mapping for Main Light Direction Angle",
+  "查看 光学厚度滚边深度 代码映射": "View Code Mapping for Optical Thickness Bevel Depth",
+  "查看 光学边缘厚度比例 代码映射": "View Code Mapping for Optical Edge Thickness Ratio",
+  "查看 光环消散时长 代码映射": "View Code Mapping for Halo Dissipation Duration",
+  "查看 光环消散滞后延迟 代码映射": "View Code Mapping for Halo Dissipation Lag Delay",
+  "查看 内缘光晕衰减宽度 代码映射": "View Code Mapping for Inner Edge Glow Falloff Width",
+  "查看 分段选择器滑块时长 代码映射": "View Segmented Control Thumb Duration Code Mapping",
+  "查看 分组列表可见条目数 代码映射": "View Grouped List Visible Row Count Code Mapping",
+  "查看 前景图标回弹时长 代码映射": "View Foreground Icon Rebound Duration Code Mapping",
+  "查看 前景图标按压缩放比 代码映射": "View Foreground Icon Press Scale Ratio Code Mapping",
+  "查看 圆角半径 (radius) 代码映射": "View Corner Radius (radius) Code Mapping",
+  "查看 外阴影不透明度 代码映射": "View Outer Shadow Opacity Code Mapping",
+  "查看 外阴影扩散半径 代码映射": "View Outer Shadow Spread Radius Code Mapping",
+  "查看 外阴影纵向偏移 代码映射": "View Outer Shadow Vertical Offset Code Mapping",
+  "查看 对角线色散抑制 代码映射": "View Diagonal Dispersion Suppression Code Mapping",
+  "查看 导航收缩弹簧刚度 代码映射": "View Navigation Collapse Spring Stiffness Code Mapping",
+  "查看 导航收缩弹簧阻尼 代码映射": "View Navigation Collapse Spring Damping Code Mapping",
+  "查看 小尺寸高光策略 代码映射": "View Small-Size Highlight Strategy Code Mapping",
+  "查看 展开导航淡出斜率 代码映射": "View Expanded Navigation Fade-Out Slope Code Mapping",
+  "查看 嵌套法线内缩 (inset) 代码映射": "View Nested Normal Inset (inset) Code Mapping",
+  "查看 开关位移刚度 代码映射": "View Switch Travel Stiffness Code Mapping",
+  "查看 开关位移阻尼 代码映射": "View Switch Travel Damping Code Mapping",
+  "查看 开关最大弹性越界 代码映射": "View Switch Max Elastic Overshoot Code Mapping",
+  "查看 开关玻璃收缩刚度 代码映射": "View Switch Glass Contraction Stiffness Code Mapping",
+  "查看 开关玻璃收缩阻尼 代码映射": "View Switch Glass Contraction Damping Code Mapping",
+  "查看 开关玻璃胶囊宽度比 代码映射": "View Switch Glass Capsule Width Ratio Code Mapping",
+  "查看 开关玻璃胶囊溢出高度 代码映射": "View Switch Glass Capsule Overflow Height Code Mapping",
+  "查看 开关轻点动画时长 代码映射": "View Switch Tap Animation Duration Code Mapping",
+  "查看 弹簧质量 (Mass) 代码映射": "View Spring Mass (Mass) Code Mapping",
+  "查看 折射偏移幅度 代码映射": "View Refraction Offset Amount Code Mapping",
+  "查看 折射率 (IOR) 代码映射": "View Index of Refraction (IOR) Code Mapping",
+  "查看 按压内部提亮强度 代码映射": "View Press Inner Glow Intensity Code Mapping",
+  "查看 曲面剖面指数 代码映射": "View Surface Profile Exponent Code Mapping",
+  "查看 最小光学边缘厚度 代码映射": "View Minimum Optical Edge Thickness Code Mapping",
+  "查看 材质语义角色 代码映射": "View Material Semantic Role Code Mapping",
+  "查看 浅底中心亮字压暗 代码映射": "View Light Base Center Bright Text Darkening Code Mapping",
+  "查看 浅底玻璃着色色相 代码映射": "View Light Base Glass Tint Hue Code Mapping",
+  "查看 浅底着色浓度 (通透性) 代码映射": "View Light Base Tint Density (Translucency) Code Mapping",
+  "查看 浅底边缘基础高光权重 代码映射": "View Light Base Edge Base Highlight Weight Code Mapping",
+  "查看 测试容器宽度 代码映射": "View Test Container Width Code Mapping",
+  "查看 测试容器高度 代码映射": "View Test Container Height Code Mapping",
+  "查看 深底中心亮字压暗 代码映射": "View Dark Base Center Bright Text Darkening Code Mapping",
+  "查看 深底玻璃着色色相 代码映射": "View Dark Base Glass Tint Hue Code Mapping",
+  "查看 深底着色浓度 (通透性) 代码映射": "View Dark Base Tint Density (Translucency) Code Mapping",
+  "查看 深底边缘基础高光权重 代码映射": "View Dark Base Edge Base Highlight Weight Code Mapping",
+  "查看 滚边内缩位置 代码映射": "View Roll Inset Position Code Mapping",
+  "查看 玻璃容器松手回弹刚度 代码映射": "View Glass Container Release Rebound Stiffness Code Mapping",
+  "查看 玻璃容器松手回弹阻尼 代码映射": "View Glass Container Release Rebound Damping Code Mapping",
+  "查看 玻璃容器横向膨胀率 代码映射": "View Glass Container Horizontal Expansion Rate Code Mapping",
+  "查看 玻璃容器纵向膨胀率 代码映射": "View Glass Container Vertical Expansion Rate Code Mapping",
+  "查看 玻璃按下膨胀刚度 代码映射": "View Glass Press Expansion Stiffness Code Mapping",
+  "查看 玻璃按下膨胀阻尼 代码映射": "View Glass Press Expansion Damping Code Mapping",
+  "查看 甩动判定速度阈值 代码映射": "View Fling Detection Velocity Threshold Code Mapping",
+  "查看 紧凑标签淡入起点 代码映射": "View Compact Label Fade-In Start Code Mapping",
+  "查看 自适应半径 (adaptiveRadius) 代码映射": "View Adaptive Radius (adaptiveRadius) Code Mapping",
+  "查看 触控光环按压扩张比 代码映射": "View Touch Halo Press Expansion Ratio Code Mapping",
+  "查看 超椭圆指数 (power n) 代码映射": "View Superellipse Exponent (power n) Code Mapping",
+  "查看 越界橡皮筋阻力系数 代码映射": "View Overscroll Rubber-Band Resistance Code Mapping",
+  "查看 轻点玻璃瞬态峰值 代码映射": "View Glass Tap Transient Peak Code Mapping",
+  "查看 边缘清晰度 代码映射": "View Edge Sharpness Code Mapping",
+  "查看 边缘高光强度倍率 代码映射": "View Edge Highlight Intensity Multiplier Code Mapping",
+  "查看 透射饱和度增益 代码映射": "View Transmission Saturation Gain Code Mapping",
+  "查看 速度拉伸形变系数 代码映射": "View Velocity Stretch Deformation Coefficient Code Mapping",
+  "查看 锐利边缘高光宽度 代码映射": "View Sharp Edge Highlight Width Code Mapping",
+  "查看 长按形变判定阈值 代码映射": "View Long-Press Deformation Threshold Code Mapping",
+  "查看 高光与膨胀响应曲线 代码映射": "View Highlight & Expansion Response Curve Code Mapping",
+  "查看 高光方向收窄度 代码映射": "View Highlight Direction Narrowing Code Mapping",
+  "查看 高斯模糊步长 代码映射": "View Gaussian Blur Step Size Code Mapping",
+  "查看代码变量与影响范围": "View Code Variables and Impact Scope",
+  "模糊与通透度": "Blur & Translucency",
+  "浅底中心亮字压暗": "Light Base Center Bright Text Darkening",
+  "浅底玻璃着色色相": "Light Base Glass Tint Hue",
+  "浅底着色浓度 (通透性)": "Light Base Tint Density (Translucency)",
+  "浅底边缘基础高光权重": "Light Base Edge Base Highlight Weight",
+  "浅景": "Light Scene",
+  "浅色主题或明亮背景下的玻璃基色": "Glass base color for light themes or bright backgrounds",
+  "浅色场景下背景透过玻璃后混入乳白玻璃基色的比例 (越大越不透)": "How much milky-white glass base color mixes in after the background shows through the glass in light scenes (higher = more opaque)",
+  "浅色场景下边缘镜面项混合系数 (circle=0.55, switch=0.38)": "Edge specular term blend coefficient in light scenes (circle=0.55, switch=0.38)",
+  "浅色背景下玻璃中心区域对高亮背景的压暗保护": "Darkening protection the glass center applies against bright backgrounds in light scenes",
+  "测试容器宽度": "Test Container Width",
+  "测试容器高度": "Test Container Height",
+  "液态开关": "Liquid Switch",
+  "液态开关松手后水平落位弹簧刚度": "Spring stiffness for the liquid switch settling horizontally after release",
+  "液态开关水平落位阻尼（越小回弹过冲越明显）": "Damping for the liquid switch settling horizontally (lower = more pronounced rebound overshoot)",
+  "液态玻璃开关": "Liquid Glass Switch",
+  "深底中心亮字压暗": "Dark Base Center Bright Text Darkening",
+  "深底玻璃着色色相": "Dark Base Glass Tint Hue",
+  "深底着色浓度 (通透性)": "Dark Base Tint Density (Translucency)",
+  "深底边缘基础高光权重": "Dark Base Edge Base Highlight Weight",
+  "深景": "Dark Scene",
+  "深色主题或暗色背景下的玻璃基色": "Glass base color for dark themes or dark backgrounds",
+  "深色场景下背景透过玻璃后混入深色玻璃基色的比例": "How much dark glass base color mixes in after the background shows through the glass in dark scenes",
+  "深色场景下边缘镜面项混合系数 (circle=0.52, switch=0.34)": "Edge specular term blend coefficient in dark scenes (circle=0.52, switch=0.34)",
+  "深色背景下玻璃中心区域对穿透亮字的压暗保护": "Darkening protection the glass center applies against bright text showing through on dark backgrounds",
+  "清晰区分 Skill 原生接口、引擎最小适配变量与实验扩展参数。": "Clearly distinguishes Skill native APIs, minimum engine adaptation variables, and experimental extension parameters.",
+  "渲染状态": "Render State",
+  "滚边内缩位置": "Roll Inset Position",
+  "点击恢复 1.0×": "Click to reset to 1.0×",
+  "物理动效参数": "Physics Motion Parameters",
+  "物理响应曲线": "Physics Response Curve",
+  "物理弹簧惯性质量，同时影响开关、玻璃按压与悬浮栏的惯性感": "Physical spring inertial mass; also affects the sense of inertia in switches, glass presses, and the floating bar.",
+  "玻璃中心平坦区域在模糊纹理与锐利纹理之间的混合权重 (rounded/continuous=0.28, circle=0.95, switch=0.98)": "Blend weight between the blurred and sharp textures across the flat center region of the glass (rounded/continuous=0.28, circle=0.95, switch=0.98)",
+  "玻璃内部背景采样 UV 缩放倍率 (>1 产生凸透镜放大感)": "UV scale multiplier for the background sampled inside the glass (>1 creates a convex-lens magnification effect)",
+  "玻璃容器按压时由内而外柔和提亮层 (.glass-press-glow) 峰值不透明度": "Peak opacity of the soft inside-out brightening layer (.glass-press-glow) when the glass container is pressed",
+  "玻璃容器松手回弹刚度": "Glass Container Release Rebound Stiffness",
+  "玻璃容器松手回弹阻尼": "Glass Container Release Rebound Damping",
+  "玻璃容器松手恢复到静止尺寸的弹簧刚度": "Spring stiffness for the glass container returning to its resting size on release",
+  "玻璃容器松手欠阻尼微回弹程度（越小回弹越明显）": "Degree of underdamped micro-rebound as the glass container settles after release (lower = more visible rebound)",
+  "玻璃容器横向膨胀率": "Glass Container Horizontal Expansion Rate",
+  "玻璃容器纵向膨胀率": "Glass Container Vertical Expansion Rate",
+  "玻璃按下膨胀刚度": "Glass Press Expansion Stiffness",
+  "玻璃按下膨胀阻尼": "Glass Press Expansion Damping",
+  "玻璃边缘内侧暗环折痕 (roll) 与内抓光 (innerCatch) 的立体感强度": "Depth strength of the inner dark-ring crease (roll) and inner catch light (innerCatch) along the glass edge",
+  "玻璃边缘曲率过渡带占短边半径的比例": "Proportion of the short-edge radius taken up by the glass edge curvature transition band",
+  "甩动判定速度阈值": "Fling Detection Velocity Threshold",
+  "画布缩放倍率": "Canvas Zoom",
+  "画布缩放倍率 (1× 到 4×)": "Canvas zoom (1× to 4×)",
+  "目标尺寸": "Target Size",
+  "瞬时速度": "Instantaneous Velocity",
+  "短动作胶囊": "Short Action Capsule",
+  "短胶囊": "Short Capsule",
+  "短边 <88px 控件的 SVG 环宽与 WebGL 高光收敛策略": "SVG ring width and WebGL highlight convergence strategy for controls with a short edge <88px",
+  "移动端工作区面板": "Mobile Workspace Panel",
+  "筛选参数、变量名或文件…": "Filter parameters, variable names, or files…",
+  "系统": "System",
+  "紧凑标签淡入起点": "Compact Label Fade-In Start",
+  "红橙黄绿青蓝紫光谱与光学海报": "Red, orange, yellow, green, cyan, blue, and violet spectrum and optical poster",
+  "纯形体": "Pure Form",
+  "纯黑 / 纯白 / 灰阶": "Pure Black / Pure White / Grayscale",
+  "组件宽度，触发 ResizeObserver 同步重算 path 与 WebGL SDF": "Component width; triggers ResizeObserver to recompute path and WebGL SDF in sync",
+  "组件高度，决定短边 m 与长宽比": "Component height; determines the short edge m and aspect ratio",
+  "自适应半径 (adaptiveRadius)": "Adaptive Radius (adaptiveRadius)",
+  "色散与着色": "Dispersion & Tint",
+  "行": "Row",
+  "观察模式": "Inspect Mode",
+  "触控光学底托独立渐隐消散的时长": "Duration for the touch optical base plate to fade out independently",
+  "触控光环按压扩张比": "Touch Halo Press Expansion Ratio",
+  "设为 A": "Set as A",
+  "设为 A/B 对比基准 A": "Set as A/B comparison baseline A",
+  "贴边 1px 高光唇线 Gaussian 宽度 (switch-crystal=1.15)": "Gaussian width of the 1px edge-hugging highlight lip line (switch-crystal=1.15)",
+  "超椭圆指数 (power n)": "Superellipse Exponent (power n)",
+  "越界橡皮筋阻力系数": "Overscroll Rubber-Band Resistance",
+  "跟随系统深浅色外观": "Follow system light/dark appearance",
+  "轮廓与形体几何": "Outline & Shape Geometry",
+  "轮廓几何": "Outline Geometry",
+  "轮廓误差": "Outline Error",
+  "轻点与切换时长": "Tap and Toggle Durations",
+  "轻点玻璃瞬态峰值": "Glass Tap Transient Peak",
+  "辅助网格": "Auxiliary Grid",
+  "输入自定义预设名称…": "Enter a custom preset name…",
+  "边缘向内部渗透的柔和边缘光晕衰减距离 (circle=4.2)": "Falloff distance of the soft edge glow bleeding inward from the edge (circle=4.2)",
+  "边缘清晰度": "Edge Sharpness",
+  "边缘高光": "Edge Highlight",
+  "边缘高光强度倍率": "Edge Highlight Intensity Multiplier",
+  "连续曲率卡片": "Continuous Curvature Card",
+  "适配": "Fit",
+  "选择预览背景场景": "Choose a preview background scene",
+  "选项": "Options",
+  "透射采样颜色相对于亮度的饱和度放大倍数 (switch-crystal=1.0)": "Saturation boost applied to transmitted sample colors relative to luminance (switch-crystal=1.0)",
+  "透射饱和度增益": "Transmission Saturation Gain",
+  "速度": "Velocity",
+  "速度拉伸形变系数": "Velocity Stretch Deformation Coefficient",
+  "采样模式": "Sampling Mode",
+  "重播手势": "Replay Gesture",
+  "重采样场景纹理": "Resample Scene Texture",
+  "锐利边缘高光宽度": "Sharp Edge Highlight Width",
+  "长按形变判定阈值": "Long-Press Deformation Threshold",
+  "长按甩动": "Long-Press Fling",
+  "长胶囊": "Long Capsule",
+  "阴影与立体感": "Shadow & Depth",
+  "预览场景深浅色": "Preview Scene Light/Dark",
+  "预设与对比基准": "Presets & Comparison Baseline",
+  "预设管理": "Preset Management",
+  "高光 gain": "Highlight Gain",
+  "高光与膨胀响应曲线": "Highlight & Expansion Response Curve",
+  "高光方向收窄度": "Highlight Direction Narrowing",
+  "高光过渡与时间协调": "Highlight Transition & Timing",
+  "高对比文字与列表": "High-Contrast Text & Lists",
+  "高斯模糊步长": "Gaussian Blur Step Size",
+  "高曲率折射边缘处的清晰度权重 (rounded/continuous=0.88, circle=0.84, switch=0.94)": "Sharpness weight at high-curvature refractive edges (rounded/continuous=0.88, circle=0.84, switch=0.94)",
+  "高速拖动或甩动时玻璃胶囊沿运动方向的拉长与压扁幅度": "How much the glass capsule stretches and flattens along the direction of motion during fast drags or flings",
+  "自定义保存预设": "Custom saved preset",
+  "待机": "Idle",
+  "回退": "Fallback",
+  "超限": "Out of range",
+  "自定义调参": "Custom tuning",
+  "按尺寸自动推导": "Derived from size",
+  "临时查看基准 A": "Baseline A preview",
+  "当前调参": "Current tuning",
+  "已复制 Markdown": "Markdown copied",
+  "已复制 JSON": "JSON copied",
+  "已应用配置": "Configuration applied"
+};
+</script>
+  <script>/* Liquid Glass Studio — runtime language layer.
+ * Chinese strings in the source remain the canonical keys. English is applied
+ * as a presentation layer, so switching language never touches state, params,
+ * presets, scenes, or any optical/geometry/physics code.
+ */
+(function (global) {
+  'use strict';
+
+  const STORE_KEY = 'liquid-glass-studio-language-v1';
+  const EN = global.__STUDIO_I18N_EN || {};
+  const EN_OVERRIDES = {
+    'Skill v3.2 Switch Crystal': 'v3.2 Switch Crystal',
+    'Skill v3.2 Menu Scoped': 'v3.2 Menu Scoped'
+  };
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'PRE', 'CODE']);
+  const ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
+  const CJK = /[\u3400-\u4dbf\u4e00-\u9fff]/;
+
+  let lang = detect();
+  let applying = false;
+  const originals = new WeakMap();
+  const lastApplied = new WeakMap();
+  const attrOriginals = new WeakMap();
+
+  function detect() {
+    try {
+      const saved = localStorage.getItem(STORE_KEY);
+      if (saved === 'zh' || saved === 'en') return saved;
+    } catch (e) { /* storage may be unavailable */ }
+    const nav = (navigator.language || 'en').toLowerCase();
+    return nav.startsWith('zh') ? 'zh' : 'en';
+  }
+
+  function getLang() { return lang; }
+
+  function t(text) {
+    if (lang === 'zh' || typeof text !== 'string') return text;
+    if (!CJK.test(text)) return EN_OVERRIDES[text] || text;
+    if (Object.prototype.hasOwnProperty.call(EN, text)) return EN[text];
+    for (const [re, fn] of PATTERNS) {
+      const m = text.match(re);
+      if (m) return fn(m);
+    }
+    return text;
+  }
+
+  const PATTERNS = [
+    [/^(.+) 数值$/, m => t(m[1]) + ' value'],
+    [/^恢复 (.+) 默认值$/, m => 'Reset ' + t(m[1]) + ' to default'],
+    [/^查看 (.+) 代码映射$/, m => 'View code mapping for ' + t(m[1])],
+    [/^恢复默认 \((.+)\)$/, m => 'Reset to default (' + t(m[1]) + ')'],
+    [/^预设 (\d+)$/, m => 'Preset ' + m[1]],
+    [/^JSON 无效: (.*)$/, m => 'Invalid JSON: ' + m[1]],
+    [/^保存于 (.+) · (\d+) 项变更$/, m => 'Saved at ' + m[1] + ' · ' + m[2] + ' changes'],
+    [/^(.+) · (\d+) 项变更$/, m => t(m[1]) + ' · ' + m[2] + ' changes'],
+    [/^(\d+) 项变更$/, m => m[1] + ' changes'],
+    [/^(\d+) 行$/, m => m[1] + ' rows'],
+    [/^(\d+) 行自动判定为 pill \(除非过高\)，≥2 行保持连续曲率矩形与行高中位数半径$/,
+      m => m[1] + ' row is treated as a pill (unless too tall); 2+ rows keep a continuous rectangle with a radius at the median row height'],
+    [/^警告：nestedInset \((.+)px\) 超出安全曲率上限，请减小内缩$/,
+      m => 'Warning: nestedInset (' + m[1] + 'px) exceeds the safe curvature limit; reduce the inset'],
+    [/^等比缩放 (\d+)%$/, m => 'Fit scale ' + m[1] + '%'],
+    [/^分组列表状态: (.+?) \((\d+) 行\) · 三轮廓共享 path 与边界场$/,
+      m => 'Grouped list: ' + t(m[1]) + ' (' + m[2] + ' rows) · three outlines share one path and boundary field'],
+    [/^分组条目 (\d+)$/, m => 'Group item ' + m[1]],
+    [/^\[([A-Z]+)\] /, m => m[0]], // keep status tags untouched
+    [/^(.+) 超出安全曲率上限$/, m => t(m[1]) + ' exceeds the safe curvature limit']
+  ];
+
+  function translateTextNode(node) {
+    const raw = node.nodeValue;
+    if (!raw) return;
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    if (!CJK.test(trimmed) && !EN_OVERRIDES[trimmed]) return;
+    if (lastApplied.get(node) === raw) return;
+    if (!originals.has(node)) originals.set(node, raw);
+    const lead = raw.slice(0, raw.indexOf(trimmed));
+    const trail = raw.slice(raw.indexOf(trimmed) + trimmed.length);
+    const next = lead + t(trimmed) + trail;
+    if (next !== raw) {
+      lastApplied.set(node, next);
+      node.nodeValue = next;
+    }
+  }
+
+  function translateAttr(el, attr) {
+    const value = el.getAttribute(attr);
+    if (!value || (!CJK.test(value) && !EN_OVERRIDES[value])) return;
+    let map = attrOriginals.get(el);
+    if (!map) { map = {}; attrOriginals.set(el, map); }
+    if (!(attr in map)) map[attr] = value;
+    const next = t(value);
+    if (next !== value) el.setAttribute(attr, next);
+  }
+
+  function walkText(root, fn) {
+    if (!root) return;
+    if (root.nodeType === Node.TEXT_NODE) { fn(root); return; }
+    if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent || SKIP.has(parent.tagName)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(fn);
+  }
+
+  function apply(root) {
+    if (lang !== 'en') return;
+    applying = true;
+    try {
+      walkText(root || document.body, translateTextNode);
+      const scope = root && root.querySelectorAll ? root : document;
+      if (scope.querySelectorAll) {
+        scope.querySelectorAll('[title],[aria-label],[placeholder],[alt]').forEach(el => {
+          ATTRS.forEach(attr => translateAttr(el, attr));
+        });
+      }
+    } finally {
+      applying = false;
+    }
+  }
+
+  function restore(root) {
+    applying = true;
+    try {
+      walkText(root || document.body, node => {
+        if (!originals.has(node)) return;
+        const original = originals.get(node);
+        if (node.nodeValue !== original) node.nodeValue = original;
+        lastApplied.delete(node);
+      });
+      const scope = root && root.querySelectorAll ? root : document;
+      if (scope.querySelectorAll) {
+        scope.querySelectorAll('[title],[aria-label],[placeholder],[alt]').forEach(el => {
+          const map = attrOriginals.get(el);
+          if (!map) return;
+          for (const attr of ATTRS) {
+            if (attr in map) el.setAttribute(attr, map[attr]);
+          }
+        });
+      }
+    } finally {
+      applying = false;
+    }
+  }
+
+  let scheduled = false;
+  function schedule() {
+    if (scheduled || lang !== 'en' || applying) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      if (lang === 'en' && !applying) apply(document.body);
+    });
+  }
+
+  const observer = new MutationObserver(() => schedule());
+
+  function updateToggle() {
+    const btn = document.getElementById('lang-toggle-btn');
+    const label = document.getElementById('lang-toggle-label');
+    if (label) label.textContent = lang === 'zh' ? 'EN' : '中';
+    if (btn) {
+      const text = lang === 'zh' ? '切换界面语言' : 'Switch language';
+      btn.setAttribute('title', text);
+      btn.setAttribute('aria-label', text);
+    }
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.body.setAttribute('data-studio-lang', lang);
+  }
+
+  function setLang(next, opts) {
+    const target = next === 'zh' ? 'zh' : 'en';
+    if (target === lang && !(opts && opts.force)) { updateToggle(); return; }
+    if (target === 'zh') restore(document.body);
+    lang = target;
+    try { localStorage.setItem(STORE_KEY, lang); } catch (e) { /* ignore */ }
+    updateToggle();
+    if (lang === 'en') apply(document.body);
+    document.dispatchEvent(new CustomEvent('studio:languagechange', { detail: { lang } }));
+    if (window.__STUDIO_LANG_TOAST__) window.__STUDIO_LANG_TOAST__(lang);
+  }
+
+  function toggle() { setLang(lang === 'zh' ? 'en' : 'zh'); }
+
+  function boot() {
+    if (!document.body) return;
+    updateToggle();
+    const btn = document.getElementById('lang-toggle-btn');
+    if (btn) btn.addEventListener('click', toggle);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ATTRS
+    });
+    if (lang === 'en') apply(document.body);
+  }
+
+  global.StudioI18n = { t, getLang, setLang, toggle, apply, detect };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })(window);
 </script>
   <script>/* Liquid Glass Studio v2 — Apple Native Pro Workstation Controller
@@ -10969,6 +11757,13 @@ global.IOSContextMenu={create};
       if (state.lab === 'shape') mountStages();
       renderModalPresetsList();
     };
+
+    document.addEventListener('studio:languagechange', () => {
+      const modal = $('#export-modal');
+      if (!modal || modal.hidden) return;
+      const active = document.querySelector('.sv-modal-tab.is-active');
+      switchExportTab(active && active.dataset.exportTab ? active.dataset.exportTab : 'codex');
+    });
 
     window.addEventListener('resize', () => {
       clearTimeout(stageRebuildTimer);

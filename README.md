@@ -12,6 +12,12 @@ Adjust refraction, dispersion, blur, edge treatment, tint, shape, and motion; co
 
 Open the live demo above, or download `index.html` and open it in a WebGL-capable browser. There is no build step, server, package manager, or network request.
 
+## Language
+
+The interface opens in Simplified Chinese or English based on the browser language. The globe control in the title bar switches language at any time; the choice is stored in `localStorage` and restored on the next visit.
+
+Switching language only re-labels the interface. It does not reset parameters, presets, the current scene, the A/B split, zoom, or any interaction state. Internal parameter IDs, JSON fields, code variables, DOM IDs, CSS classes, event names, and asset paths are never translated.
+
 ## What you can tune
 
 - **Material** — refraction offset, IOR, edge width, edge softness, centre magnification, blur, tint, saturation, and highlight strength.
