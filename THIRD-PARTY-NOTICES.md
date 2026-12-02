@@ -1,6 +1,6 @@
 # Third-Party Notices — Liquid Glass Studio
 
-This repository distributes a single built HTML file that embeds portions of the iOS UI Skill. The project's own code is MIT-licensed; see [LICENSE](LICENSE).
+The Studio in `index.html` embeds portions of the iOS UI Skill. The offline product page in `landing/index.html` contains the project's own rendering and interaction code and references local Studio screenshots. The project's own code is MIT-licensed; see [LICENSE](LICENSE).
 
 If you redistribute `index.html`, keep the copyright and licence notices inside the embedded source and this document.
 

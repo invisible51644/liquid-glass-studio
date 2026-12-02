@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Liquid Glass Studio poster</title>
+<style>
+  :root{
+    --ink:#0b0b0c; --paper:#f4f2ee; --muted:rgba(244,242,238,.62); --line:rgba(244,242,238,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--ink);color:var(--paper);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  body{display:flex;align-items:center;justify-content:center}
+  .poster{position:relative;overflow:hidden;background:
+     radial-gradient(120% 90% at 78% 6%, #1b2a3a 0%, #0e1216 46%, #0b0b0c 78%);}
+  /* portrait */
+  .poster.portrait{width:1200px;height:1600px;padding:86px 84px 72px;display:flex;flex-direction:column}
+  .poster.card{width:1200px;height:630px;padding:56px 60px;display:grid;
+    grid-template-columns:1.02fr .98fr;grid-template-rows:1fr auto;gap:0 52px}
+  .text{display:flex;flex-direction:column}
+  .card .text{justify-content:center;grid-column:1;grid-row:1}
+  .card .stage{grid-column:2;grid-row:1 / 3}
+  .card .foot{grid-column:1;grid-row:2;margin-top:0;padding-top:20px;font-size:14px}
+
+  .kicker{font-size:17px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .rule{height:1px;background:var(--line);margin:26px 0}
+  h1{font-weight:700;letter-spacing:-.03em;line-height:1.02}
+  .portrait h1{font-size:104px;margin-top:22px}
+  .card h1{font-size:62px;margin-top:14px}
+  .sub{margin-top:26px;font-size:24px;line-height:1.45;color:var(--muted);letter-spacing:-.005em}
+  .card .sub{font-size:19px;margin-top:14px}
+  .points{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+  .point{border:1px solid var(--line);border-radius:999px;padding:11px 18px;font-size:18px;color:rgba(244,242,238,.86)}
+  .card .point{font-size:15px;padding:8px 14px}
+
+  .stage{position:relative;margin-top:46px;border-radius:30px;overflow:hidden;border:1px solid var(--line);
+    background:#000;box-shadow:0 50px 120px rgba(0,0,0,.55)}
+  .portrait .stage{flex:1;min-height:0}
+  .card .stage{margin-top:0;height:100%;min-height:0}
+  .card .stage img{object-position:50% 0}
+  .stage img{width:100%;height:100%;object-fit:cover;object-position:52% 0;display:block}
+
+  .glass{position:absolute;border-radius:44px;backdrop-filter:blur(2px) saturate(160%);
+    background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+    border:1px solid rgba(255,255,255,.36);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 24px 60px rgba(0,0,0,.45)}
+  .glass.p1{width:190px;height:190px;right:34px;bottom:44px;transform:rotate(-8deg)}
+  .glass.p2{width:104px;height:104px;right:196px;bottom:150px;transform:rotate(14deg);border-radius:52px}
+
+  .foot{margin-top:auto;padding-top:34px;display:flex;align-items:flex-end;justify-content:space-between;
+    border-top:1px solid var(--line);font-size:17px;color:var(--muted)}
+  .foot b{display:block;color:var(--paper);font-size:19px;letter-spacing:-.01em;font-weight:600;margin-bottom:6px}
+  .badge{font-variant-numeric:tabular-nums}
+  .card .foot{margin-top:0;padding-top:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="poster" id="poster">
+  <div class="text">
+    <div class="kicker" id="kicker">Liquid Glass Studio · v2.2</div>
+    <div class="rule"></div>
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="points" id="points"></div>
+  </div>
+  <div class="stage">
+    <img id="shot" src="../assets/shots/studio-wide-light.png" alt="">
+    <div class="glass p1" id="g1"></div>
+    <div class="glass p2" id="g2"></div>
+  </div>
+  <div class="foot">
+    <div><b id="footname">Liquid Glass Studio</b><span id="footurl">invisible51644.github.io/liquid-glass-studio</span></div>
+    <div class="badge" id="footright">iOS UI Skill · 可选 WebGL 调参工具</div>
+  </div>
+</div>
+<script>
+const COPY = {
+  zh: {
+    kicker: "LIQUID GLASS STUDIO · V2.2",
+    title: "液态玻璃，<br>边看边调。",
+    sub: "iOS UI Skill 的可选 WebGL 调参工具。<br>折射、色散、曲率与弹性，都在同一块玻璃上调。",
+    points: ["实时调节折射与色散", "预设并排对照", "导出 JSON 与修改建议"],
+    footurl: "演示：invisible51644.github.io/liquid-glass-studio",
+    footright: "iOS UI Skill · 可选 WebGL 调参工具"
+  },
+  en: {
+    kicker: "LIQUID GLASS STUDIO · V2.2",
+    title: "Fine-tune<br>Liquid Glass.",
+    sub: "An optional WebGL tuner for the iOS UI Skill.<br>Refraction, dispersion, curvature and spring, on one piece of glass.",
+    points: ["Tune refraction and dispersion live", "Compare presets side by side", "Export JSON and change proposals"],
+    footurl: "Demo: invisible51644.github.io/liquid-glass-studio",
+    footright: "iOS UI Skill · optional WebGL tuner"
+  }
+};
+const q = new URLSearchParams(location.search);
+const lang = q.get("lang") === "en" ? "en" : "zh";
+const size = q.get("size") === "card" ? "card" : "portrait";
+const c = COPY[lang];
+const p = document.getElementById("poster");
+p.className = "poster " + size;
+document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+document.getElementById("kicker").textContent = c.kicker;
+document.getElementById("title").innerHTML = c.title;
+document.getElementById("sub").innerHTML = c.sub;
+document.getElementById("points").innerHTML = c.points.map(t => `<span class="point">${t}</span>`).join("");
+document.getElementById("footurl").textContent = c.footurl;
+document.getElementById("footright").textContent = c.footright;
+if (size === "card") { document.getElementById("g1").style.display = "none"; document.getElementById("g2").style.display = "none"; }
+</script>
+</body>
+</html>

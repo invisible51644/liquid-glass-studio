@@ -8778,6 +8778,57 @@ window.__STUDIO_I18N_EN = {
   "已应用配置": "Configuration applied"
 };
 </script>
+  <style>
+    .studio-notice {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 100000; width: max-content; max-width: calc(100vw - 32px);
+      padding: 12px 18px; border: 1px solid #d4b267; border-radius: 12px;
+      background: #fff3d6; color: #392c12; box-shadow: 0 4px 24px #0003;
+      font: 500 13px/1.5 system-ui, sans-serif; overflow-wrap: anywhere;
+      pointer-events: none;
+    }
+    .studio-notice[hidden] { display: none; }
+  </style>
+  <script>/* Shared storage feedback, available before language detection and preset loading. */
+(function (global) {
+  'use strict';
+  let notice, timer;
+  function show(zh, en) {
+    if (!notice) {
+      notice = document.createElement('div');
+      notice.className = 'studio-notice';
+      notice.setAttribute('role', 'status');
+      notice.setAttribute('aria-live', 'polite');
+      notice.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(notice);
+    }
+    const lang = global.StudioI18n?.getLang() || ((navigator.language || '').startsWith('zh') ? 'zh' : 'en');
+    notice.textContent = lang === 'zh' ? zh : en;
+    notice.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => { notice.hidden = true; }, 3000);
+  }
+  global.StudioNotice = { show };
+  global.StudioStorage = {
+    get(key) {
+      try { return localStorage.getItem(key); }
+      catch {
+        show('无法读取本地设置；已使用默认值。本次仍可调参和导出。',
+          'Local settings could not be read. Defaults are in use; tuning and export remain available.');
+        return null;
+      }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, value); return true; }
+      catch {
+        show('无法保存到本地；本次修改仍在，刷新后可能丢失，请导出备份。',
+          'Could not save locally. Session changes remain; export a backup before refreshing.');
+        return false;
+      }
+    }
+  };
+})(window);
+</script>
   <script>/* Liquid Glass Studio — runtime language layer.
  * Chinese strings in the source remain the canonical keys. English is applied
  * as a presentation layer, so switching language never touches state, params,
@@ -8803,10 +8854,8 @@ window.__STUDIO_I18N_EN = {
   const attrOriginals = new WeakMap();
 
   function detect() {
-    try {
-      const saved = localStorage.getItem(STORE_KEY);
-      if (saved === 'zh' || saved === 'en') return saved;
-    } catch (e) { /* storage may be unavailable */ }
+    const saved = global.StudioStorage.get(STORE_KEY);
+    if (saved === 'zh' || saved === 'en') return saved;
     const nav = (navigator.language || 'en').toLowerCase();
     return nav.startsWith('zh') ? 'zh' : 'en';
   }
@@ -8961,7 +9010,7 @@ window.__STUDIO_I18N_EN = {
     if (target === lang && !(opts && opts.force)) { updateToggle(); return; }
     if (target === 'zh') restore(document.body);
     lang = target;
-    try { localStorage.setItem(STORE_KEY, lang); } catch (e) { /* ignore */ }
+    global.StudioStorage.set(STORE_KEY, lang);
     updateToggle();
     if (lang === 'en') apply(document.body);
     document.dispatchEvent(new CustomEvent('studio:languagechange', { detail: { lang } }));
@@ -9230,10 +9279,10 @@ window.__STUDIO_I18N_EN = {
 
   function loadCustomPresets() {
     try {
-      const raw = localStorage.getItem(STORAGE_PRESETS_KEY);
+      const raw = global.StudioStorage.get(STORAGE_PRESETS_KEY);
       if (!raw) return [];
       const arr = JSON.parse(raw);
-      if (!Array.isArray(arr)) return [];
+      if (!Array.isArray(arr)) throw new TypeError('Invalid preset list');
       return arr.filter(p => p && p.id && p.name && p.values).map(p => ({
         id: String(p.id),
         name: String(p.name),
@@ -9241,11 +9290,15 @@ window.__STUDIO_I18N_EN = {
         builtin: false,
         values: R.sanitizeValues(p.values)
       }));
-    } catch { return []; }
+    } catch {
+      global.StudioNotice.show('本地预设数据损坏，暂用内置预设；可重新导入 JSON。',
+        'Saved presets could not be parsed. Built-in presets are available; you can import JSON again.');
+      return [];
+    }
   }
 
   function saveCustomPresets() {
-    try { localStorage.setItem(STORAGE_PRESETS_KEY, JSON.stringify(state.customPresets)); } catch {}
+    return global.StudioStorage.set(STORAGE_PRESETS_KEY, JSON.stringify(state.customPresets));
   }
 
   function allPresets() { return [...R.BUILTIN_PRESETS, ...state.customPresets]; }
@@ -11333,9 +11386,10 @@ window.__STUDIO_I18N_EN = {
       const row = document.createElement('div');
       row.className = 'sv-preset-row' + (preset.id === state.activePresetId ? ' is-active' : '');
       row.innerHTML = `
-        <button type="button" class="sv-preset-row__main"><span class="sv-preset-row__dot"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${preset.name}</span></button>
+        <button type="button" class="sv-preset-row__main"><span class="sv-preset-row__dot"></span><span class="sv-preset-row__name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span></button>
         <button type="button" class="sv-preset-row__ref ${preset.id === state.abRefPresetId ? 'is-ref' : ''}" title="设为 A/B 对比基准 A">设为 A</button>
       `;
+      $('.sv-preset-row__name', row).textContent = preset.name;
       $('.sv-preset-row__main', row).onclick = () => {
         state.values = R.sanitizeValues(preset.values);
         state.activePresetId = preset.id;
@@ -11452,8 +11506,8 @@ window.__STUDIO_I18N_EN = {
       card.className = 'sv-preset-card';
       card.innerHTML = `
         <div>
-          <div class="sv-preset-card__name">${preset.name}</div>
-          <div class="sv-preset-card__desc">${preset.description}</div>
+          <div class="sv-preset-card__name"></div>
+          <div class="sv-preset-card__desc"></div>
         </div>
         <div class="sv-preset-card__acts">
           <button type="button" class="sv-btn-xs sv-btn-xs--accent js-load">加载</button>
@@ -11461,6 +11515,8 @@ window.__STUDIO_I18N_EN = {
           ${preset.builtin ? '' : '<button type="button" class="sv-btn-xs js-del" style="color:var(--sv-red);">删除</button>'}
         </div>
       `;
+      $('.sv-preset-card__name', card).textContent = preset.name;
+      $('.sv-preset-card__desc', card).textContent = preset.description;
       $('.js-load', card).onclick = () => {
         state.values = R.sanitizeValues(preset.values);
         state.activePresetId = preset.id;
